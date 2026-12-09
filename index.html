@@ -171,7 +171,7 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:v
       <span class="badge mono">⬇ FW 71 (V1) · FW 150 (Plus) — download na seção Downloads</span>
     </div>
     <div class="pagebar">
-      <button class="pillbtn amber" id="btnConnect">🎛 Conectar Web MIDI</button> <button class="pillbtn amber" id="btnBLE">Bluetooth Chocolate</button>
+      <button class="pillbtn amber" id="btnConnect">🎛 Conectar Web MIDI</button> <label>Transporte <select id="transportSel"><option value="usb">USB</option><option value="ble">BLE</option></select></label> <button class="pillbtn amber" id="btnBLE">Bluetooth Chocolate</button>
       <button class="pillbtn" id="btnPanic">Panic — All Notes Off (CC 123)</button>
     </div>
     <p class="note" style="margin-top:8px">O botão acima usa a Web MIDI API do navegador (Chrome/Edge, via USB). Sem aparelho ligado, tudo continua funcionando em simulação — os botões de captura geram as mensagens por você.</p>
@@ -1477,6 +1477,7 @@ $("btnConnect").addEventListener("click",function(){
   },function(err){toast("Acesso MIDI negado pelo navegador");log("SYS","WEB MIDI","Acesso negado: "+err.message)});
 });
 
+$("transportSel").addEventListener("change",function(){var ble=this.value==="ble";$("btnBLE").style.display=ble?"":"none";$("btnConnect").style.display=ble?"none":"";log("SYS","TRANSPORTE",ble?"BLE selecionado":"USB selecionado")});$("transportSel").dispatchEvent(new Event("change"));
 $("btnBLE").addEventListener("click",async function(){
  try{
   if(!navigator.bluetooth)throw new Error("Web Bluetooth indisponível");
