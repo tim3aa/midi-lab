@@ -1454,6 +1454,20 @@ $("rigFile").addEventListener("change",function(){
 });
 ["rigV1","rigPlus","rigTank","rigName"].forEach(function(id){$(id).addEventListener("change",updatePreview)});
 
+
+/* Dual por faixas do CC11 (ladder Ring->Tip / Tip->Sleeve): repouso ~63 = zona morta 59-65.
+   A: 66-127 -> CC20 | B: 0-58 -> CC21. So arma depois de ver a zona morta (repouso),
+   senao repouso saturado em 0 dispararia B sem aperto. Borda: entra=127, sai=0. */
+var dualFaixa={estado:null,armado:false,avisou:false};
+function dualCC11(v,ch){
+  var zona=v>=66?"A":(v<=58?"B":null);
+  if(zona===null){dualFaixa.armado=true;
+    if(dualFaixa.estado){log("IN","DUAL "+dualFaixa.estado,"CC11="+v+" zona morta 59-65 -> CC"+(dualFaixa.estado==="A"?20:21)+"=0 solto");dualFaixa.estado=null}
+    return}
+  if(!dualFaixa.armado){if(!dualFaixa.avisou){dualFaixa.avisou=true;log("IN","DUAL","CC11="+v+" fora da zona morta sem repouso ~63 visto: dual nao armado (resistor saturando?)")}return}
+  if(dualFaixa.estado!==zona){if(dualFaixa.estado)log("IN","DUAL "+dualFaixa.estado,"CC11="+v+" trocou de faixa -> CC"+(dualFaixa.estado==="A"?20:21)+"=0");dualFaixa.estado=zona;
+    log("IN","DUAL "+zona,"CC11="+v+(zona==="A"?" 66-127 -> CC20=127":" 0-58 -> CC21=127"))}
+}
 /* ---------- Web MIDI ---------- */
 $("btnConnect").addEventListener("click",function(){
   if(!navigator.requestMIDIAccess){toast("Este navegador não tem Web MIDI — use Chrome/Edge");log("SYS","WEB MIDI","navigator.requestMIDIAccess indisponível neste navegador");return}
@@ -1465,7 +1479,7 @@ $("btnConnect").addEventListener("click",function(){
       var d=e.data,st=d[0]&0xF0,ch=(d[0]&0x0F)+1;
       log("IN","RAW",Array.from(d).map(function(b){return b.toString(16).padStart(2,"0")}).join(" ")+" · "+(inp.name||""));
       if(st===0xC0)receiveMidi({kind:"PC",num:d[1],ch:ch},"REAL");
-      else if(st===0xB0)receiveMidi({kind:"CC",num:d[1],val:d[2],ch:ch},"REAL");
+      else if(st===0xB0){receiveMidi({kind:"CC",num:d[1],val:d[2],ch:ch},"REAL");if(d[1]===11)dualCC11(d[2],ch)}
       else if(st===0x90&&d[2]>0)receiveMidi({kind:"NOTE",num:d[1],val:d[2],ch:ch},"REAL");
     };log("SYS","WEB MIDI","Entrada: "+(inp.name||"?")+" · "+inp.state+" · "+inp.connection)}
     access.inputs.forEach(function(inp){midiInCount++;bind(inp)});
@@ -1488,7 +1502,7 @@ $("btnBLE").addEventListener("click",async function(){
   for(var svc of services){log("SYS","BLE","Serviço "+svc.uuid);
    var chars=await svc.getCharacteristics();
    for(var c of chars){log("SYS","BLE","Char "+c.uuid+" notify="+c.properties.notify+" write="+c.properties.write+" writeNR="+c.properties.writeWithoutResponse);
-    if(c.properties.notify||c.properties.indicate){try{await c.startNotifications();c.addEventListener("characteristicvaluechanged",function(e){var d=new Uint8Array(e.target.value.buffer);log("IN","BLE RAW",Array.from(d).map(function(b){return b.toString(16).padStart(2,"0")}).join(" ")+" · "+e.target.uuid);if(d.length>=5&&(d[2]&0xF0)===0xB0){var cc=d[3],v=d[4];receiveMidi({kind:"CC",num:cc,val:v,ch:(d[2]&0xF)+1},"REAL");if(cc===11){if(v>=66)log("IN","DUAL A","CC11="+v+" 66-127 → CC20");else if(v>0&&v<=58)log("IN","DUAL B","CC11="+v+" 0-58 → CC21");else log("IN","DUAL","CC11=0 solto")}}});}catch(e){log("SYS","BLE","Notify falhou "+c.uuid+": "+e.message)}}
+    if(c.properties.notify||c.properties.indicate){try{await c.startNotifications();c.addEventListener("characteristicvaluechanged",function(e){var d=new Uint8Array(e.target.value.buffer);log("IN","BLE RAW",Array.from(d).map(function(b){return b.toString(16).padStart(2,"0")}).join(" ")+" · "+e.target.uuid);if(d.length>=5&&(d[2]&0xF0)===0xB0){var cc=d[3],v=d[4];receiveMidi({kind:"CC",num:cc,val:v,ch:(d[2]&0xF)+1},"REAL");if(cc===11)dualCC11(v,(d[2]&0xF)+1)}});}catch(e){log("SYS","BLE","Notify falhou "+c.uuid+": "+e.message)}}
     if((c.properties.write||c.properties.writeWithoutResponse)&&svc.uuid.indexOf("ae40")>=0){window._bleWrite=c}
    }}
   if(window._bleWrite){var ping=new Uint8Array([0x00,0x59,0x11,0,0,0,0xff]);log("SYS","BLE","Keep-alive TX 00 59 11 00 00 00 ff");await window._bleWrite.writeValueWithoutResponse(ping).catch(function(){return window._bleWrite.writeValue(ping)});setInterval(function(){if($("keepAwake").checked)window._bleWrite.writeValueWithoutResponse(ping).catch(function(){})},10000)}
