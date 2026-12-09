@@ -28,7 +28,7 @@ este pacote foi preparado offline, sem criar repo nem fazer push.
 ## Publicação
 
 - [ ] Repo `midi-lab` criado (público), sem inicialização pelo site.
-- [ ] Primeiro push/commit feito e conferido no GitHub.
+- [x] Primeiro push/commit feito e conferido no GitHub.
 - [ ] Settings → Pages: branch `main`, pasta `/ (root)`, salvo.
 - [ ] URL `https://<usuario>.github.io/midi-lab/` abre e mostra a versão nova.
 - [ ] Link divulgado só depois da conferência acima.
@@ -44,5 +44,12 @@ este pacote foi preparado offline, sem criar repo nem fazer push.
 - [x] downloads/FootCtrl_071.fwsc e FootCtrlPlus_150.fwsc com SHA-256 conferidos
 - [x] 71 e 150 testados em hardware (rotas comprovadas)
 - [ ] Aprovar licença MIT
-- [ ] Criar repo midi-lab e push
+- [x] Criar repo midi-lab e push (tim3aa/midi-lab)
 - [ ] Ativar GitHub Pages
+
+## Atualização — transporte/dual (offline, sem hardware)
+- [x] Dual por faixas CC11 emite CC configurado (66–127 Tip / 0–58 Ring / 59–65 zona morta), só armado após repouso
+- [x] Prioridade USB > Bluetooth; Modo BLE opcional (fallback ou soma com dedupe); conexão BLE independente do checkbox
+- [x] Read pedal com loader até resposta/timeout 4 s; Keep awake = keep-alive BLE 10 s + WakeLock
+- [x] Testes offline (harness Node com Web MIDI/BLE falsos): 32/32
+- [ ] Validação em hardware: dual com resistor ≥10 kΩ (repouso ~63), BLE+USB simultâneos, Read pedal com resposta real
