@@ -1481,7 +1481,7 @@ $("bleMode").addEventListener("change",function(){log("SYS","TRANSPORTE",this.ch
 $("btnBLE").addEventListener("click",async function(){
  try{
   if(!navigator.bluetooth)throw new Error("Web Bluetooth indisponível");
-  var dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[0xae40,0xae30,0x1800,0x1801,"03b80e5a-ede8-4b33-a751-6ce34ec4c700"]});
+  var dev=await navigator.bluetooth.requestDevice({filters:[{services:[0xae40]},{namePrefix:"FootCtrl"},{namePrefix:"Chocolate"}],optionalServices:[0xae40,0xae30,0x1800,0x1801,"03b80e5a-ede8-4b33-a751-6ce34ec4c700"]});
   log("SYS","BLE","Dispositivo: "+(dev.name||dev.id));
   var srv=await dev.gatt.connect(); log("SYS","BLE","GATT conectado");
   var services=await srv.getPrimaryServices();
