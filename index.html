@@ -595,6 +595,7 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:v
           <button class="pillbtn" id="btnRing" style="width:100%;margin-top:12px">Pisar no switch do RING</button>
         </div>
       </div>
+      <p class="note"><strong>Teste real 2026-12-09:</strong> Plus configurado com expressão CC11 e A–D em CC20–23; o dual só mandou CC11 127→0, repouso 0–1, sem faixa intermediária (resistor de ~463 Ω saturando). O monitor já separa por faixas quando houver patamares: 66–127 → CC20, 0–58 → CC21, zona morta 59–65, e só arma depois de ver o repouso. Próximo passo é o teste-portão: anotar o CC11 de repouso e de cada botão; se o repouso ficar 0–5, os dois botões vão Tip→Sleeve com resistores diferentes. Começar a varredura em 10 kΩ.</p>
       <p class="note" style="margin-bottom:0">Modo toggle: cada pisada alterna CC 127 / CC 0, como um footswitch SPST comum em cabo TRS com Sleeve compartilhado. Os dois valores entram na configuração exportada (seção 11) como <span class="mono">dualFootswitch</span>. O desenho equivalente para o <strong>Chocolate V1</strong> — com o terceiro modo, MIDI TRS de saída — está na seção 03.</p>
     </div>
   </section>
