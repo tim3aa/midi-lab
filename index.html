@@ -171,7 +171,7 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:v
       <span class="badge mono">⬇ FW 71 (V1) · FW 150 (Plus) — download na seção Downloads</span>
     </div>
     <div class="pagebar">
-      <button class="pillbtn amber" id="btnConnect">🎛 Conectar Web MIDI</button> <label><input type="checkbox" id="bleMode"> Modo BLE</label> <button class="pillbtn amber" id="btnBLE">Conectar Bluetooth (parear)</button> <button class="pillbtn" id="btnReadPedal">Read pedal</button> <label><input type="checkbox" id="keepAwake" checked> Keep awake</label>
+      <button class="pillbtn amber" id="btnConnect">🎛 Conectar Web MIDI</button> <label><input type="checkbox" id="bleMode"> Modo BLE</label> <button class="pillbtn amber" id="btnBLE">Conectar Bluetooth (parear)</button> <button class="pillbtn" id="btnReadPedal">Read pedal</button> <span id="pedalLoader" style="display:none">⏳ Lendo pedal…</span> <label><input type="checkbox" id="keepAwake" checked> Keep awake</label>
       <button class="pillbtn" id="btnPanic">Panic — All Notes Off (CC 123)</button>
     </div>
     <p class="note" style="margin-top:8px">O botão acima usa a Web MIDI API do navegador (Chrome/Edge, via USB). Sem aparelho ligado, tudo continua funcionando em simulação — os botões de captura geram as mensagens por você.</p>
@@ -1495,7 +1495,7 @@ $("btnBLE").addEventListener("click",async function(){
   $("midiStatus").textContent="Bluetooth conectado · "+(dev.name||"Chocolate");
  }catch(e){toast("Bluetooth: "+e.message);log("SYS","BLE","Erro: "+e.message)}
 });
-$("btnReadPedal").addEventListener("click",async function(){if(!window._bleWrite){toast("Conecte Bluetooth primeiro");return}var ping=new Uint8Array([0x00,0x59,0x11,0,0,0,0xff]);log("SYS","BLE","Read pedal TX 00 59 11 00 00 00 ff");await window._bleWrite.writeValueWithoutResponse(ping).catch(function(){return window._bleWrite.writeValue(ping)})});
+$("btnReadPedal").addEventListener("click",async function(){if(!window._bleWrite){toast("Conecte Bluetooth primeiro");return}var ping=new Uint8Array([0x00,0x59,0x11,0,0,0,0xff]);$("pedalLoader").style.display="";setTimeout(function(){$("pedalLoader").style.display="none"},3000);log("SYS","BLE","Read pedal TX 00 59 11 00 00 00 ff");await window._bleWrite.writeValueWithoutResponse(ping).catch(function(){return window._bleWrite.writeValue(ping)})});
 $("keepAwake").addEventListener("change",function(){log("SYS","BLE","Keep awake "+(this.checked?"ligado":"desligado"))});
 $("btnPanic").addEventListener("click",function(){sendMidi({kind:"CC",num:123,val:0,ch:1},"SIM");sendMidi({kind:"CC",num:120,val:0,ch:1},"SIM");toast("All Notes Off enviado (CC 123/120)")});
 $("btnClearLog").addEventListener("click",function(){$("monitorLog").innerHTML="";log("SYS","MONITOR","Limpo")});
