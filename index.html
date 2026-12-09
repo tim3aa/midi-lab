@@ -1477,7 +1477,7 @@ $("btnConnect").addEventListener("click",function(){
   },function(err){toast("Acesso MIDI negado pelo navegador");log("SYS","WEB MIDI","Acesso negado: "+err.message)});
 });
 
-document.querySelectorAll("input[name=transport]").forEach(function(r){r.addEventListener("change",function(){var ble=this.value!=="usb";$("btnBLE").style.display=ble?"":"none";$("btnConnect").style.display=ble?"none":"";log("SYS","TRANSPORTE",this.value.toUpperCase()+" selecionado")})});$("btnBLE").style.display="none";
+document.querySelectorAll("input[name=transport]").forEach(function(r){r.addEventListener("change",function(){var ble=true;$("btnBLE").style.display=ble?"":"none";$("btnConnect").style.display=ble?"none":"";log("SYS","TRANSPORTE",this.value.toUpperCase()+" selecionado")})});$("btnBLE").style.display="none";
 $("btnBLE").addEventListener("click",async function(){
  try{
   if(!navigator.bluetooth)throw new Error("Web Bluetooth indisponível");
