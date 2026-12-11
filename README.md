@@ -21,7 +21,10 @@ reunidas da pesquisa de engenharia reversa feita pelo projeto.
   de expressão (calibração, curvas, inversão, gráfico).
   - Expressão no Chocolate Plus: **comprovada** como um canal analógico
     (ADC10/PC2, amostragem ~10 ms).
-  - **Dual footswitch por faixas do CC11** (ladder no Tip): repouso ~63
+  - **Dual footswitch por faixas do CC11** (ladder no Tip): o modo dual é
+    um **toggle explícito que nasce desligado** (restaura desarmado entre
+    sessões); ligado, reserva o CC11 para o dual e suspende Learn/tradução
+    do 2º pedal por CC11. Faixas: repouso ~63
     (zona morta 59–65, arma o dual), **66–127 → Tip** (padrão CC20),
     **0–58 → Ring** (padrão CC21), borda entra 127 / sai 0, emitido pela
     saída Web MIDI. Teste real 2026-12-09: resistor de ~463 Ω saturava
@@ -44,6 +47,9 @@ reunidas da pesquisa de engenharia reversa feita pelo projeto.
   *fallback* (só entra sem entrada USB); marcado, soma ao USB com dedupe
   da mesma mensagem entre transportes (150 ms). A conexão Bluetooth
   (pareamento pelo botão) funciona **independente do checkbox**.
+- **Saída MIDI**: seletor manual (Automática/Nenhuma/porta específica),
+  persistente entre sessões; no automático a porta é escolhida por nome
+  correspondente, sem chute arbitrário, e porta ausente não cai para outra.
 - **Read pedal**: ping `00 59 11 00 00 00 ff` via BLE; o loader espera a
   resposta ou timeout de 4 s (resposta confirma o link, não é a
   configuração decodificada).
@@ -94,7 +100,7 @@ O repositório `tim3aa/midi-lab` existe e recebe os pushes do painel.
 
 ## Licença
 
-MIT (proposta) — ver [`LICENSE`](LICENSE). O código do painel é livre para
+MIT — ver [`LICENSE`](LICENSE). O código do painel é livre para
 uso, cópia e modificação, sem garantia. Marcas e nomes de produtos citados
 pertencem aos respectivos donos; nenhum firmware, binário ou material de
 fabricante é incluído.
