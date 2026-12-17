@@ -162,8 +162,8 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:v
     <h1>MIDI <span>Lab</span></h1>
     <p>O painel de configuração que o firmware V142 não tem — no espírito do Collector e do Web Panel, mas com o que estamos desenvolvendo: <strong>MIDI Learn no host</strong>, teste completo do <strong>pedal TRS / expressão</strong> e o mapa MIDI do <strong>Chocolate Plus e do Tank Pro</strong> num lugar só. Agora também com a proposta da nossa <strong>firmware 150 — só para o Chocolate Plus</strong> (base V142 dele), a linha separada de <strong>melhorias para o Chocolate V1</strong> e o <strong>segundo pedal de expressão via Chocolate V1</strong>. Os pacotes <strong>71 (só V1)</strong> e <strong>150 (só Plus)</strong> já estão <strong>para download</strong> — escolha o do seu equipamento na seção Downloads.</p>
     <div class="badges">
-      <span class="badge"><span class="dot" id="midiDot"></span><span id="midiStatus">Web MIDI: não conectado</span></span>
-      <span class="badge"><span class="dot sim"></span>Modo simulação ativo — nada é enviado ao aparelho</span>
+      <span class="badge"><span class="dot" id="midiDot"></span><span id="midiStatus">REAL — conecte 1 Bluetooth, depois 2 Web MIDI/USB</span></span>
+      <span class="badge"><span class="dot on" id="modeDot"></span><span id="modeStatus">REAL — simulação desligada</span></span>
       <span class="badge mono">Chocolate Plus · FW V142</span>
       <span class="badge mono">Tank Pro · FW V40</span>
       <span class="badge mono">FW 150 · só Chocolate Plus (base V142)</span>
@@ -171,11 +171,11 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:v
       <span class="badge mono">⬇ FW 71 (V1) · FW 150 (Plus) — download na seção Downloads</span>
     </div>
     <div class="pagebar">
-      <button class="pillbtn amber" id="btnConnect">🎛 Conectar Web MIDI</button> <label><input type="checkbox" id="bleMode"> Modo BLE</label> <button class="pillbtn amber" id="btnBLE">Conectar Bluetooth (parear)</button> <button class="pillbtn" id="btnReadPedal">Read pedal</button> <span id="pedalLoader" style="display:none">⏳ Lendo pedal…</span> <label><input type="checkbox" id="keepAwake" checked> Keep awake</label>
-      <label>Saída MIDI <select id="midiOutSelect"><option value="">Automática (por nome correspondente)</option><option value="__none__">Nenhuma (só monitor/simulação)</option></select></label> <span class="mono" id="midiOutState" style="color:var(--muted);font-size:.85rem">automática — conecte a Web MIDI</span>
+      <button class="pillbtn amber" id="btnBLE">1 · Conectar Bluetooth (parear)</button> <button class="pillbtn amber" id="btnConnect">2 · Conectar Web MIDI/USB</button> <label><input type="checkbox" id="bleMode"> Modo BLE</label> <label title="Só ligue para testes sem aparelho: mensagens SIM não saem para o pedal"><input type="checkbox" id="simMode"> Simulação (explícita)</label> <button class="pillbtn" id="btnReadPedal">Read pedal</button> <span id="pedalLoader" style="display:none">⏳ Lendo pedal…</span> <label><input type="checkbox" id="keepAwake" checked> Keep awake</label>
+      <label>Saída MIDI <select id="midiOutSelect"><option value="">Automática (por nome correspondente)</option><option value="__none__">Nenhuma (só monitor)</option></select></label> <span class="mono" id="midiOutState" style="color:var(--muted);font-size:.85rem">automática — conecte a Web MIDI</span>
       <button class="pillbtn" id="btnPanic">Panic — All Notes Off (CC 123)</button>
     </div>
-    <p class="note" style="margin-top:8px"><strong>Prioridade de transporte: USB &gt; Bluetooth.</strong> Web MIDI (USB) é o caminho principal; o Bluetooth (BLE) é <strong>opcional</strong> — o checkbox <strong>Modo BLE</strong> só decide se o <em>mesmo aparelho</em> soma ao USB (com dedupe por aparelho/mensagem entre transportes) ou fica como <em>fallback</em> quando esse aparelho já está no USB — outro aparelho no USB não suprime o Bluetooth. A conexão Bluetooth funciona <strong>independente do checkbox</strong>: é o botão “Conectar Bluetooth (parear)” que pareia. <strong>Read pedal</strong> manda o ping de leitura via BLE e o loader espera a resposta (timeout 4 s; resposta ≠ configuração lida). <strong>Keep awake</strong> = keep-alive BLE a cada 5 s + WakeLock de tela quando o navegador permite. A <strong>saída MIDI</strong> pode ser fixada manualmente no seletor acima (persiste neste navegador; se a porta manual estiver ausente, nenhuma outra é usada até ela voltar); em <em>Automática</em>, vale a escolha por nome correspondente. Sem aparelho ligado, tudo continua em simulação.</p>
+    <p class="note" style="margin-top:8px"><strong>Prioridade de transporte: USB &gt; Bluetooth.</strong> Web MIDI (USB) é o caminho principal; o Bluetooth (BLE) é <strong>opcional</strong> — o checkbox <strong>Modo BLE</strong> só decide se o <em>mesmo aparelho</em> soma ao USB (com dedupe por aparelho/mensagem entre transportes) ou fica como <em>fallback</em> quando esse aparelho já está no USB — outro aparelho no USB não suprime o Bluetooth. A conexão Bluetooth funciona <strong>independente do checkbox</strong>: é o botão “Conectar Bluetooth (parear)” que pareia. <strong>Read pedal</strong> manda o ping de leitura via BLE e o loader espera a resposta (timeout 4 s; resposta ≠ configuração lida). <strong>Keep awake</strong> = keep-alive BLE a cada 5 s + WakeLock de tela quando o navegador permite. A <strong>saída MIDI</strong> pode ser fixada manualmente no seletor acima (persiste neste navegador; se a porta manual estiver ausente, nenhuma outra é usada até ela voltar); em <em>Automática</em>, vale a escolha por nome correspondente. <strong>Fluxo REAL: conecte primeiro o Bluetooth, depois a Web MIDI/USB.</strong> Simulação fica desligada por padrão e só entra se você marcar “Simulação (explícita)” no topo — mensagens SIM nunca saem para o aparelho.</p>
   </header>
 
   <nav class="nav"><div class="nav-inner">
@@ -1100,10 +1100,15 @@ $("btnApply").addEventListener("click",function(){
 /* ---------- MIDI send / receive ---------- */
 function clamp127(v,dflt){v=+v;if(!isFinite(v))v=(dflt==null?0:dflt);return Math.max(0,Math.min(127,Math.round(v)))}
 function clampCh(v){v=+v;if(!isFinite(v)||v<1)v=1;return Math.max(1,Math.min(16,Math.round(v)))}
+function isSimMode(){var e=$("simMode");return !!(e&&e.checked)}
 function sendMidi(m,src){
   m={kind:m.kind,num:clamp127(m.num,0),val:(m.val==null?undefined:clamp127(m.val,127)),ch:clampCh(m.ch)};
-  var via=midiOut?(" \u00b7 via USB \u2192 "+(midiOut.name||"MIDI")):" \u00b7 sem sa\u00edda MIDI (s\u00f3 monitor/simula\u00e7\u00e3o)";
-  log(src||"SIM",m.kind,fmtMsg(m)+via);
+  if((src||"SIM")==="SIM"){
+    if(!isSimMode()){log("SYS","SIMULAÇÃO DESLIGADA",fmtMsg(m)+" não enviado — estado REAL (marque Simulação explícita no topo só para teste sem aparelho)");return false}
+    log("SIM",m.kind,fmtMsg(m)+" · simulação explícita — nada enviado ao aparelho");return false;
+  }
+  var via=midiOut?(" \u00b7 via USB \u2192 "+(midiOut.name||"MIDI")):" \u00b7 sem sa\u00edda MIDI USB (s\u00f3 monitor)";
+  log(src,m.kind,fmtMsg(m)+via);
   if(!midiOut)return false;
   var st=m.kind==="PC"?0xC0:(m.kind==="CC"?0xB0:(m.kind==="NOTEOFF"?0x80:0x90));
   var bytes=m.kind==="PC"?[st+(m.ch-1),m.num]:[st+(m.ch-1),m.num,(m.val!=null?m.val:127)];
@@ -1203,6 +1208,7 @@ document.querySelectorAll("[data-sim]").forEach(function(b){
   b.addEventListener("click",function(){
     var p=b.getAttribute("data-sim").split(",");
     var kind=p[0]==="pc"?"PC":(p[0]==="note"?"NOTE":"CC");
+    if(!isSimMode()){log("SYS","SIMULAÇÃO DESLIGADA","Mensagem simulada não injetada — estado REAL (marque Simulação explícita no topo)");toast("Simulação desligada — estado REAL");return}
     receiveMidi({kind:kind,num:+p[1],val:+p[2],ch:+p[3]},"SIM");
   });
 });
@@ -1634,7 +1640,7 @@ function syncOutSelect(outs){
   sel.innerHTML="";
   function add(v,label){var o=document.createElement("option");o.value=v;o.textContent=label;sel.appendChild(o)}
   add("","Automática (por nome correspondente)");
-  add("__none__","Nenhuma (só monitor/simulação)");
+  add("__none__","Nenhuma (só monitor)");
   var selVal=!manualOut?"":(manualOut.mode==="none"?"__none__":"pending");
   var res=(manualOut&&manualOut.mode==="manual")?resolveMidiOut(outs,[],manualOut):null;
   outs.forEach(function(o,i){
@@ -1661,7 +1667,10 @@ function transportStatus(){
   if(transport.usbIn>0||midiOut)parts.push("USB/Web MIDI: "+transport.usbIn+" entrada(s)"+(midiOut?" · saída "+(midiOut.name||"MIDI"):" · sem saída"));
   if(transport.ble)parts.push("Bluetooth: "+(transport.bleName||"conectado"));
   $("midiDot").classList.toggle("on",parts.length>0);
-  $("midiStatus").textContent=parts.length?(parts.join(" + ")+" · prioridade USB"):"Web MIDI: não conectado";
+  $("midiStatus").textContent=parts.length?("REAL conectado — "+parts.join(" + ")+" · prioridade USB"):"REAL — conecte 1 Bluetooth, depois 2 Web MIDI/USB";
+  var sim=isSimMode(),md=$("modeDot"),ms=$("modeStatus");
+  if(md){md.classList.toggle("on",!sim);md.classList.toggle("sim",sim)}
+  if(ms)ms.textContent=sim?"SIMULAÇÃO EXPLÍCITA — nada é enviado ao aparelho":(parts.length?"REAL conectado — simulação desligada":"REAL — simulação desligada");
 }
 function rxGate(m,via,origin){
   if(via==="BLE"&&!$("bleMode").checked&&bleSuppressedByUsb(origin)){
@@ -2009,7 +2018,7 @@ async function bleConnectDevice(dev){
 }
 function bleScheduleReconnect(dev){
   if(bleManualOff||bleReconnects>=6){
-    bleState("Conectar Bluetooth (parear)");
+    bleState("1 · Conectar Bluetooth (parear)");
     log("SYS","BLE",bleManualOff?"Desconectado manualmente":"Reconecao BLE desistiu apos 6 tentativas — clique Conectar Bluetooth");
     return;
   }
@@ -2048,14 +2057,14 @@ $("btnBLE").addEventListener("click",async function(){
       if(bleKeepTimer){clearInterval(bleKeepTimer);bleKeepTimer=null}
       if(bleReadPending){clearTimeout(bleReadPending.timer);bleReadPending=null}
       bleLoaderOff();transportStatus();
-      if(bleManualOff){bleDevice=null;transport.bleName="";bleState("Conectar Bluetooth (parear)");log("SYS","BLE","Desconectado manualmente")}
+      if(bleManualOff){bleDevice=null;transport.bleName="";bleState("1 · Conectar Bluetooth (parear)");log("SYS","BLE","Desconectado manualmente")}
       else bleScheduleReconnect(dev);
     });
     await bleConnectDevice(dev);
   }catch(e){
     if(dev&&!(dev.gatt&&dev.gatt.connected)){
       window._bleWrite=null;window._bleMidiWrite=null;transport.ble=false;transport.bleName="";transportStatus();
-      bleState("Conectar Bluetooth (parear)");
+      bleState("1 · Conectar Bluetooth (parear)");
     }
     toast("Bluetooth: "+e.message);log("SYS","BLE","Erro: "+e.message+" — confira pedal ligado/perto e tente Conectar Bluetooth de novo");
   }finally{btn.disabled=false}
@@ -2085,7 +2094,7 @@ $("keepAwake").addEventListener("change",function(){
     :"desligado — keep-alive BLE e WakeLock parados");
   applyKeepAwake();updatePreview();
 });
-$("btnPanic").addEventListener("click",function(){sendMidi({kind:"CC",num:123,val:0,ch:1},"SIM");sendMidi({kind:"CC",num:120,val:0,ch:1},"SIM");toast("All Notes Off enviado (CC 123/120)")});
+$("btnPanic").addEventListener("click",function(){sendMidi({kind:"CC",num:123,val:0,ch:1},"REAL");sendMidi({kind:"CC",num:120,val:0,ch:1},"REAL");toast("All Notes Off enviado (CC 123/120)")});
 $("btnClearLog").addEventListener("click",function(){$("monitorLog").innerHTML="";log("SYS","MONITOR","Limpo")});
 
 /* ---------- export ---------- */
@@ -2208,8 +2217,9 @@ $("latDebounce").addEventListener("input",updateLat);
 manualOut=loadManualOut();syncOutSelect([]);outStateText(resolveMidiOut([],[],manualOut));$("dualPerfil").value=loadDualPerfil();var dualRestored=restoreDualMode();
 try{var q=new URLSearchParams(location.search);if(q.get("dual")==="repouso0"){$("dualPerfil").value="repouso0";saveDualPerfil("repouso0");$("tipCC").value=clamp127(q.get("tip")||42,42);$("ringCC").value=clamp127(q.get("ring")||14,14);$("tipCh").value=1;$("ringCh").value=1;saveDualMode(true);applyDualMode(true,"preset URL Repouso 0 Tip CC"+$("tipCC").value+" (faixa baixa 6-58) Base CC"+$("ringCC").value+" (faixa alta 66-127, campo Ring)");dualRestored=true;}}catch(e){}
 renderSwitches();syncEditor();updatePedal(false);updateExp2(false);renderNexfoot();updateLat();applyKeepAwake();
-renderGestures();renderTankGestures();renderHidden();updateV1Exp(false);sceneStatus();tpSceneStatus();
-log("SYS","BOOT","Midi Lab pronto — simulação ativa. Conecte a Web MIDI para mensagens reais.");
+renderGestures();renderTankGestures();renderHidden();updateV1Exp(false);sceneStatus();tpSceneStatus();transportStatus();
+$("simMode").addEventListener("change",function(){transportStatus();log("SYS",isSimMode()?"SIMULAÇÃO EXPLÍCITA":"REAL",isSimMode()?"Simulação ligada explicitamente — mensagens SIM não saem para o aparelho":"Simulação desligada — estado REAL");toast(isSimMode()?"Simulação explícita ligada":"REAL — simulação desligada")});
+log("SYS","BOOT","Midi Lab pronto — REAL, simulação desligada. Conecte primeiro o Bluetooth (1), depois a Web MIDI/USB (2).");
 log("SYS","FW 150","Proposta nossa sobre o V142 DO CHOCOLATE PLUS (seção 02) — não é V1 nem Tank Pro; não oficial, nada flasheado.");
 log("SYS","V1","Melhorias do Chocolate V1 (seção 03) + porta TRS com 3 modos e mapa separado — propostas, nada flasheado.");
 log("SYS","ULTRARIG","Learn por função com tap/double/hold e scenes (seção 04) + footswitches do Tank Pro gerenciáveis (seção 07).");
