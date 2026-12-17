@@ -1109,7 +1109,41 @@ function sendMidi(m,src){
   var bytes=m.kind==="PC"?[st+(m.ch-1),m.num]:[st+(m.ch-1),m.num,(m.val!=null?m.val:127)];
   try{midiOut.send(bytes);return true}catch(e){log("SYS","WEB MIDI","Falha ao enviar "+fmtMsg(m)+": "+e.message);return false}
 }
+/* Filtro direto Repouso 0 (entrada real 2026-12-17 05:27): o Plus pode
+   mandar os DOIS CCs configurados juntos (Base: CC14=127 e CC42=127,
+   retorno 2->0; Top mudo). No Modo dual Repouso 0, CC do campo Tip so
+   aceita faixa alta 66-127 (+ release 0) e CC do campo Ring so aceita
+   faixa baixa 6-58; fora da faixa e DESCARTADO com log visivel, sem
+   disparar saida. Aceito dispara normalizado 127 (release Tip: 0). */
+var dualDiretoAtivo={};
+function dualFiltroDireto(m){
+  if(!m||m.kind!=="CC"||!dualModeOn())return false;
+  var perfilEl=$("dualPerfil");
+  if(!perfilEl||perfilEl.value!=="repouso0")return false;
+  var cfgA=dualCfg("A"),cfgB=dualCfg("B");
+  if(cfgA.cc===cfgB.cc)return false;
+  var zona=null,cfg=null;
+  if(m.num===cfgA.cc&&m.ch===cfgA.ch){zona="A";cfg=cfgA}
+  else if(m.num===cfgB.cc&&m.ch===cfgB.ch){zona="B";cfg=cfgB}
+  else return false;
+  var v=clamp127(m.val,0),nome=zona==="A"?"TIP/Base":"RING/Top";
+  if(zona==="A"&&v===0){
+    log("IN","DUAL ACEITO",nome+" CC"+m.num+"=0 release (faixa alta 66–127) · ch "+m.ch);
+    if(dualDiretoAtivo.A){dualDiretoAtivo.A=false;$(cfg.el).textContent="OFF";sendMidi({kind:"CC",num:cfg.cc,val:0,ch:cfg.ch},"REAL")}
+    return true;
+  }
+  var aceito=zona==="A"?(v>=66&&v<=127):(v>=6&&v<=58);
+  if(!aceito){
+    log("IN","DUAL DESCARTADO",nome+" CC"+m.num+"="+v+" fora da faixa "+(zona==="A"?"66–127":"6–58")+" (gap 59–65) — sem disparo · ch "+m.ch);
+    if(zona==="B")dualDiretoAtivo.B=false;
+    return true;
+  }
+  log("IN","DUAL ACEITO",nome+" CC"+m.num+"="+v+" na faixa "+(zona==="A"?"66–127":"6–58")+" → dispara CC"+cfg.cc+"=127 · ch "+cfg.ch);
+  if(!dualDiretoAtivo[zona]){dualDiretoAtivo[zona]=true;$(cfg.el).textContent="ON";sendMidi({kind:"CC",num:cfg.cc,val:127,ch:cfg.ch},"REAL")}
+  return true;
+}
 function receiveMidi(m,src){
+  if(dualFiltroDireto(m))return;
   log(src,"RX",fmtMsg(m));
   if(m.kind==="NOTEOFF"){
     /* note-off (0x80 ou note-on vel 0): registrado, mas nao captura Learn
@@ -1636,7 +1670,7 @@ function dualModeStatus(){
   var el=$("dualCC11State");if(!el)return;
   var perfilEl=$("dualPerfil"),repouso0=!!(perfilEl&&perfilEl.value==="repouso0");
   el.textContent=dualModeOn()
-    ?"ligado ("+(repouso0?"perfil Repouso 0: repouso 0–5, baixo 6–58, alto 66–127":"perfil Ladder: repouso 59–65, A 66–127, B 0–58")+"; CC11 reservado ao dual, só arma após ver o repouso)"
+    ?"ligado ("+(repouso0?"perfil Repouso 0: repouso 0–5, baixo 6–58, alto 66–127; filtro direto Tip só 66–127+release 0, Ring só 6–58":"perfil Ladder: repouso 59–65, A 66–127, B 0–58")+"; CC11 reservado ao dual, só arma após ver o repouso)"
     :"desligado — CC11 é expressão/Learn/2º pedal, sem cross-talk";
 }
 function applyDualMode(on,origem){
@@ -1670,7 +1704,7 @@ function dualEmit(zona,val,cc11){
 function dualReset(motivo){
   /* desconexao/troca de transporte: solta switch preso e desarma ate ver repouso de novo */
   if(dualFaixa.estado){var sai=dualFaixa.estado;dualFaixa.estado=null;dualEmit(sai,0,"reset")}
-  dualFaixa.armado=false;dualFaixa.avisou=false;dualFaixa.via=null;
+  dualFaixa.armado=false;dualFaixa.avisou=false;dualFaixa.via=null;if(typeof dualDiretoAtivo!=="undefined")dualDiretoAtivo={};
   var perfilEl=$("dualPerfil"),repouso0=!!(perfilEl&&perfilEl.value==="repouso0");
   log("SYS","DUAL","Reset ("+motivo+"): desarmado até ver repouso "+(repouso0?"0–5":"59–65")+" de novo");
 }
