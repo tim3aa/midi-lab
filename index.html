@@ -1870,7 +1870,7 @@ function bleKeepAlive(){
   /* Padrao inspirado no Web Config do dtnprt (site publico, codigo do site
      privado — nenhum codigo copiado) e no estado visivel do OpenChocolate
      FOSS (Web MIDI): ping periodico p/ nao cair no timeout de pareamento. */
-  if(window._bleWrite&&window._bleWrite.uuid.indexOf("7772e5db")!==0)return bleWritePing();
+  if(!bleReady)return Promise.reject(new Error("BLE nao pronto (notify/write ainda nao confirmados) — keep-alive nao enviado"));
   if(window._bleMidiWrite){
     var c=window._bleMidiWrite,ts=Date.now()&0x1fff;
     var pkt=new Uint8Array([0x80|((ts>>7)&0x3f),0x80|(ts&0x7f),0xfe]);
@@ -1882,7 +1882,10 @@ function bleState(txt){
   var b=$("btnBLE");if(b)b.textContent=txt;
   transportStatus();
 }
-var bleManualOff=false,bleReconnects=0,bleReconnectTimer=null;
+var bleManualOff=false,bleReconnects=0,bleReconnectTimer=null,bleReady=false,bleConnecting=false;
+function bleErr(e){return (e&&e.name?e.name+": ":"")+(e&&e.message?e.message:String(e))}
+function bleTimeout(promise,ms,what){return Promise.race([promise,new Promise(function(_,rej){setTimeout(function(){var e=new Error(what+" timeout "+ms+" ms — pedal nao respondeu (aba antiga segurando GATT, Plus sem advertising em USB host, ou fora de alcance)");e.name="TimeoutError";rej(e)},ms)})])}
+function bleCleanDisconnect(dev,why){bleReady=false;window._bleWrite=null;window._bleMidiWrite=null;transport.ble=false;if(bleKeepTimer){clearInterval(bleKeepTimer);bleKeepTimer=null}try{if(dev&&dev.gatt&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}if(why)log("SYS","BLE","Desconexao limpa: "+why)}
 function bleMsg(status,d1,d2){
   var st=status&0xF0,ch=(status&0x0F)+1;
   if(st===0xC0)return{kind:"PC",num:d1,ch:ch};
@@ -1974,26 +1977,29 @@ $("bleMode").addEventListener("change",function(){
   updatePreview();
 });
 async function bleConnectDevice(dev){
+  if(bleConnecting)throw new Error("conexao BLE ja em andamento — aguarde ou clique para cancelar/parear novo");
+  bleConnecting=true;bleReady=false;
+  try{
   bleDevice=dev;bleManualOff=false;
   bleState("Bluetooth: conectando "+(dev.name||"")+"…");
   var srv=null,lastErr=null;
-  for(var tent=1;tent<=3&&!srv;tent++){
-    try{srv=await dev.gatt.connect()}
-    catch(e){lastErr=e;log("SYS","BLE","GATT tentativa "+tent+"/3 falhou: "+e.message);
+  for(var tent=1;tent<=2&&!srv;tent++){
+    try{srv=await bleTimeout(dev.gatt.connect(),8000,"GATT connect")}
+    catch(e){lastErr=e;log("SYS","BLE","GATT tentativa "+tent+"/2 falhou: "+bleErr(e));bleCleanDisconnect(dev,"falha GATT tentativa "+tent);
       await new Promise(function(r){setTimeout(r,800*tent)})}
   }
   if(!srv)throw lastErr||new Error("GATT nao conectou");
   log("SYS","BLE","GATT conectado");
   window._bleWrite=null;window._bleMidiWrite=null;
-  var services=await srv.getPrimaryServices();
+  var services=await bleTimeout(srv.getPrimaryServices(),6000,"getPrimaryServices");
   var writeCands=[];
   for(var svc of services){
     log("SYS","BLE","Serviço "+svc.uuid);
-    var chars=await svc.getCharacteristics();
+    var chars=await bleTimeout(svc.getCharacteristics(),6000,"getCharacteristics "+svc.uuid);
     for(var c of chars){
       log("SYS","BLE","Char "+c.uuid+" notify="+c.properties.notify+" write="+c.properties.write+" writeNR="+c.properties.writeWithoutResponse);
       if(c.properties.notify||c.properties.indicate){
-        try{await c.startNotifications();c.removeEventListener("characteristicvaluechanged",bleNotify);c.addEventListener("characteristicvaluechanged",bleNotify)}
+        try{await bleTimeout(c.startNotifications(),5000,"startNotifications "+c.uuid);c.removeEventListener("characteristicvaluechanged",bleNotify);c.addEventListener("characteristicvaluechanged",bleNotify)}
         catch(e){log("SYS","BLE","Notify falhou "+c.uuid+": "+e.message)}
       }
       if(c.properties.write||c.properties.writeWithoutResponse){
@@ -2006,34 +2012,43 @@ async function bleConnectDevice(dev){
   writeCands.sort(function(a,b){return b.score-a.score});
   window._bleWrite=writeCands.length?writeCands[0].c:null;
   if(!window._bleMidiWrite&&window._bleWrite&&window._bleWrite.uuid.indexOf("7772e5db")===0)window._bleMidiWrite=window._bleWrite;
-  transport.ble=true;transport.bleName=dev.name||"Chocolate";bleReconnects=0;
+  transport.ble=true;transport.bleName=dev.name||"Chocolate";bleReconnects=0;bleReady=!!(window._bleMidiWrite||window._bleWrite);
   log("SYS","BLE",window._bleMidiWrite?("Saida BLE MIDI pronta em "+window._bleMidiWrite.uuid+" — CC aceitos do dual saem por BLE (Tank via Plus) e USB"):"Sem caracteristica BLE MIDI padrao (7772e5db): CC do dual sai so por USB/monitor");
   bleState("Bluetooth conectado: "+transport.bleName+" (clique p/ desconectar)");
   if(window._bleWrite||window._bleMidiWrite){
-    log("SYS","BLE","Keep-alive BLE a cada 5 s ativo");
-    await bleKeepAlive().catch(function(e){log("SYS","BLE","Keep-alive inicial falhou: "+e.message)});
-    applyKeepAwake();
+    log("SYS","BLE","BLE pronto (notify/write confirmados). Keep-alive so apos 10 s, sem ping inicial.");
+    setTimeout(function(){if(bleReady)applyKeepAwake()},10000);
   }else log("SYS","BLE","Sem característica de escrita: monitor BLE ok, saida CC BLE indisponivel");
   toast("Bluetooth conectado · "+transport.bleName);
+  }catch(e){bleCleanDisconnect(dev,bleErr(e));throw e}
+  finally{bleConnecting=false}
 }
 function bleScheduleReconnect(dev){
-  if(bleManualOff||bleReconnects>=6){
+  if(bleManualOff||bleReconnects>=2){
     bleState("1 · Conectar Bluetooth (parear)");
-    log("SYS","BLE",bleManualOff?"Desconectado manualmente":"Reconecao BLE desistiu apos 6 tentativas — clique Conectar Bluetooth");
+    log("SYS","BLE",bleManualOff?"Desconectado manualmente":"Reconecao BLE parou apos 2 tentativas (sem loop) — feche abas antigas do Lab/OpenChocolate, confira advertising do Plus e clique Conectar Bluetooth para parear novo");
     return;
   }
   bleReconnects++;
   var espera=Math.min(1000*Math.pow(2,bleReconnects-1),8000);
-  bleState("Bluetooth caiu — reconectando "+bleReconnects+"/6…");
-  log("SYS","BLE","GATT desconectou — reconectando em "+espera+" ms (tentativa "+bleReconnects+"/6, sem novo pareamento)");
+  bleState("Bluetooth caiu — reconectando "+bleReconnects+"/2… (clique p/ cancelar e parear novo)");
+  log("SYS","BLE","GATT desconectou — reconectando em "+espera+" ms (tentativa "+bleReconnects+"/2, sem novo pareamento)");
   bleReconnectTimer=setTimeout(function(){
     bleConnectDevice(dev).catch(function(e){
-      log("SYS","BLE","Reconecao falhou: "+e.message);bleScheduleReconnect(dev);
+      log("SYS","BLE","Reconecao falhou: "+bleErr(e));bleScheduleReconnect(dev);
     });
   },espera);
 }
 $("btnBLE").addEventListener("click",async function(){
   var btn=$("btnBLE");
+  if(bleReconnectTimer||bleConnecting){
+    bleManualOff=true;bleReconnects=99;
+    if(bleReconnectTimer){clearTimeout(bleReconnectTimer);bleReconnectTimer=null}
+    bleCleanDisconnect(bleDevice,"cancelado pelo usuario para parear novo");
+    bleState("1 · Conectar Bluetooth (parear novo)");
+    log("SYS","BLE","Loop de reconexao cancelado. Clique de novo para parear novo (feche abas antigas que possam segurar o GATT).");
+    return;
+  }
   if(bleDevice&&bleDevice.gatt&&bleDevice.gatt.connected){
     bleManualOff=true;
     if(bleReconnectTimer){clearTimeout(bleReconnectTimer);bleReconnectTimer=null}
@@ -2046,13 +2061,18 @@ $("btnBLE").addEventListener("click",async function(){
     if(!navigator.bluetooth)throw new Error("Web Bluetooth indisponível (Chrome/Edge, https ou localhost)");
     /* Filtro real: servico BLE MIDI padrao ou nome FootCtrl/Chocolate;
        ae40/ae30 (config M-VAVE) como optionalServices. */
-    dev=await navigator.bluetooth.requestDevice({
+    if(navigator.bluetooth.getDevices){
+      try{var known=await navigator.bluetooth.getDevices();dev=known.find(function(d){return /FootCtrl|Chocolate/i.test(d.name||"")})||null;
+        if(dev)log("SYS","BLE","getDevices: reutilizando pareado "+(dev.name||dev.id)+" sem novo seletor");
+      }catch(e){log("SYS","BLE","getDevices indisponivel: "+bleErr(e))}
+    }
+    if(!dev)dev=await navigator.bluetooth.requestDevice({
       filters:[{services:["03b80e5a-ede8-4b33-a751-6ce34ec4c700"]},{namePrefix:"FootCtrl"},{namePrefix:"Chocolate"}],
       optionalServices:[0xae40,0xae30,0x1800,0x1801,"03b80e5a-ede8-4b33-a751-6ce34ec4c700"]});
     log("SYS","BLE","Dispositivo: "+(dev.name||dev.id));
     dev.addEventListener("gattserverdisconnected",function(){
       if(bleDevice!==dev)return;
-      transport.ble=false;window._bleWrite=null;window._bleMidiWrite=null;
+      transport.ble=false;bleReady=false;window._bleWrite=null;window._bleMidiWrite=null;
       if(dualFaixa.via==="BLE")dualReset("Bluetooth desconectado");
       if(bleKeepTimer){clearInterval(bleKeepTimer);bleKeepTimer=null}
       if(bleReadPending){clearTimeout(bleReadPending.timer);bleReadPending=null}
@@ -2066,7 +2086,7 @@ $("btnBLE").addEventListener("click",async function(){
       window._bleWrite=null;window._bleMidiWrite=null;transport.ble=false;transport.bleName="";transportStatus();
       bleState("1 · Conectar Bluetooth (parear)");
     }
-    toast("Bluetooth: "+e.message);log("SYS","BLE","Erro: "+e.message+" — confira pedal ligado/perto e tente Conectar Bluetooth de novo");
+    toast("Bluetooth: "+bleErr(e));log("SYS","BLE","Erro exato: "+bleErr(e)+" — confira pedal ligado/perto e tente Conectar Bluetooth de novo");
   }finally{btn.disabled=false}
 });
 $("btnReadPedal").addEventListener("click",async function(){
