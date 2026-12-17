@@ -578,12 +578,14 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:v
     <div class="card pad" style="margin-top:14px">
       <h3 style="margin:0 0 6px">Dual footswitch no TRS — configuração-alvo do projeto</h3>
       <div class="pagebar" style="margin:0 0 10px"><label><input type="checkbox" id="dualCC11Mode"> Modo dual por faixas do CC11</label> <span class="mono" id="dualCC11State" style="color:var(--muted);font-size:.85rem">desligado — CC11 é expressão/Learn/2º pedal, sem cross-talk</span></div>
+      <div class="pagebar" style="margin:0 0 10px"><label class="fl" for="dualPerfil" style="margin:0">Perfil de faixas (topologia medida na bancada)</label> <select id="dualPerfil"><option value="ladder" selected>Ladder — repouso 59–65 · A 66–127 · B 0–58</option><option value="repouso0">Repouso 0 (dois Tip–Sleeve) — repouso 0–5 · baixo 6–58 · alto 66–127</option></select></div>
+      <p class="note"><strong>Perfil:</strong> o padrão é <strong>ladder</strong> (repouso ~63). Só escolha <strong>Repouso 0</strong> depois do teste-portão + tabela de 12 leituras no plugue confirmarem repouso 0–5 com os dois botões fechando Tip–Sleeve em patamares separados (baixo 15–50, alto ≥76) — com o resistor atual saturando (127/127) ele dispararia o mesmo CC dos dois lados. No perfil Repouso 0, o campo <strong>TIP</strong> é o botão do patamar alto e o campo <strong>RING</strong> é o do patamar baixo (os dois são Tip–Sleeve; 59–65 é histerese, mantém o estado). A saída real por CC11 é <strong>momentary</strong> (entra 127, sai 0); os botões de simulação abaixo é que alternam (toggle).</p>
       <p class="note">Este é o desenho do que você quer construir: <strong>Tip e Ring como dois footswitches independentes</strong>, cada um com seu CC. Configure e teste os disparos aqui — o painel simula exatamente as mensagens que sairiam. No V142 atual isto <strong>não</strong> funciona no aparelho (o jack é lido como expressão analógica); vira real somente se o roteiro do multímetro confirmar dois pinos roteados <em>e</em> houver firmware que leia os dois contatos.</p>
       <div class="grid2">
         <div style="background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:var(--amber)">TIP → Sleeve</b><span class="tag cc" id="tipState">OFF</span></div>
           <div class="grid2" style="gap:10px;margin-top:12px">
-            <div><label class="fl" for="tipCC">CC</label><input type="number" id="tipCC" min="0" max="127" value="20" style="width:100%"></div>
+            <div><label class="fl" for="tipCC">CC</label><input type="number" id="tipCC" min="0" max="127" value="14" style="width:100%"></div>
             <div><label class="fl" for="tipCh">Canal</label><input type="number" id="tipCh" min="1" max="16" value="1" style="width:100%"></div>
           </div>
           <button class="pillbtn amber" id="btnTip" style="width:100%;margin-top:12px">Pisar no switch do TIP</button>
@@ -591,13 +593,13 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:v
         <div style="background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:var(--cyan)">RING → Sleeve</b><span class="tag cc" id="ringState">OFF</span></div>
           <div class="grid2" style="gap:10px;margin-top:12px">
-            <div><label class="fl" for="ringCC">CC</label><input type="number" id="ringCC" min="0" max="127" value="21" style="width:100%"></div>
+            <div><label class="fl" for="ringCC">CC</label><input type="number" id="ringCC" min="0" max="127" value="42" style="width:100%"></div>
             <div><label class="fl" for="ringCh">Canal</label><input type="number" id="ringCh" min="1" max="16" value="1" style="width:100%"></div>
           </div>
           <button class="pillbtn" id="btnRing" style="width:100%;margin-top:12px">Pisar no switch do RING</button>
         </div>
       </div>
-      <p class="note"><strong>Teste real 2026-12-09:</strong> Plus configurado com expressão CC11 e A–D em CC20–23; o dual só mandou CC11 127→0, repouso 0–1, sem faixa intermediária (resistor de ~463 Ω saturando). O Lab já separa por faixas quando houver patamares: 66–127 → Tip (padrão CC20), 0–58 → Ring (padrão CC21), zona morta 59–65, e só arma depois de ver o repouso — <strong>emitindo o CC configurado acima pela saída Web MIDI</strong> quando houver uma (borda: entra 127, sai 0; sem saída, o disparo fica registrado no monitor). Próximo passo é o teste-portão: anotar o CC11 de repouso e de cada botão; se o repouso ficar 0–5, os dois botões vão Tip→Sleeve com resistores diferentes. Começar a varredura em 10 kΩ. A separação por faixas só atua com o <strong>Modo dual por faixas do CC11</strong> marcado acima — <strong>desligado por padrão</strong> (a escolha persiste neste navegador entre sessões); ligado, o CC11 fica reservado ao dual e não é consumido por Learn nem pela tradução do 2º pedal.</p>
+      <p class="note"><strong>Teste real 2026-12-09:</strong> Plus configurado com expressão CC11 e A–D em CC20–23; o dual só mandou CC11 127→0, repouso 0–1, sem faixa intermediária (resistor de ~463 Ω saturando). O Lab já separa por faixas quando houver patamares: 66–127 → Tip (padrão CC20), 0–58 → Ring (padrão CC21), zona morta 59–65, e só arma depois de ver o repouso — <strong>emitindo o CC configurado acima pela saída Web MIDI</strong> quando houver uma (borda: entra 127, sai 0; sem saída, o disparo fica registrado no monitor). Próximo passo é o teste-portão: anotar o CC11 de repouso e de cada botão; se o repouso ficar 0–5, os dois botões vão Tip→Sleeve com resistores diferentes (10 kΩ patamar alto / 47 kΩ patamar baixo) e o perfil de faixas acima muda para “Repouso 0” — só depois dos patamares separados no monitor. Começar a varredura em 10 kΩ. A separação por faixas só atua com o <strong>Modo dual por faixas do CC11</strong> marcado acima — <strong>desligado por padrão</strong> (a escolha persiste neste navegador entre sessões); ligado, o CC11 fica reservado ao dual e não é consumido por Learn nem pela tradução do 2º pedal.</p>
       <p class="note" style="margin-bottom:0">Modo toggle: cada pisada alterna CC 127 / CC 0, como um footswitch SPST comum em cabo TRS com Sleeve compartilhado. Os dois valores entram na configuração exportada (seção 11) como <span class="mono">dualFootswitch</span>. O desenho equivalente para o <strong>Chocolate V1</strong> — com o terceiro modo, MIDI TRS de saída — está na seção 03.</p>
     </div>
   </section>
@@ -1531,12 +1533,14 @@ function pickMidiOut(outs,ins){
    Dual CC11 e saida manual sobrevivem a reload neste navegador/origem.
    Sem localStorage (privado/file): padrao seguro (dual desligado, saida
    automatica) sem quebrar. Chaves versionadas. */
-var PREF_DUAL="midiLab.dualCC11Mode.v1",PREF_OUT="midiLab.midiOut.v1";
+var PREF_DUAL="midiLab.dualCC11Mode.v1",PREF_OUT="midiLab.midiOut.v1",PREF_DUAL_PERFIL="midiLab.dualPerfil.v1";
 function prefGet(k){try{return window.localStorage?window.localStorage.getItem(k):null}catch(e){return null}}
 function prefSet(k,v){try{if(!window.localStorage)return false;window.localStorage.setItem(k,v);return true}catch(e){return false}}
 function prefDel(k){try{if(window.localStorage)window.localStorage.removeItem(k)}catch(e){}}
 function loadDualMode(){return prefGet(PREF_DUAL)==="1"}
 function saveDualMode(on){return prefSet(PREF_DUAL,on?"1":"0")}
+function loadDualPerfil(){return prefGet(PREF_DUAL_PERFIL)==="repouso0"?"repouso0":"ladder"}
+function saveDualPerfil(v){return prefSet(PREF_DUAL_PERFIL,v==="repouso0"?"repouso0":"ladder")}
 
 /* Saida manual: null=automatica (pickMidiOut), {mode:"none"} ou
    {mode:"manual",id,name}. Manual ausente NAO cai para outra saida:
@@ -1618,23 +1622,29 @@ function rxGate(m,via,origin){
   return true;
 }
 
-/* Dual por faixas do CC11 (ladder Ring->Tip / Tip->Sleeve): repouso ~63 = zona morta 59-65.
-   A: 66-127 -> Tip (padrao CC20) | B: 0-58 -> Ring (padrao CC21), CC/canal dos campos acima.
-   So arma depois de ver a zona morta (repouso), senao repouso saturado em 0 dispararia B
-   sem aperto. Borda: entra=127, sai=0, emitido via sendMidi (saida USB se houver). */
+/* Dual por faixas do CC11, dois perfis (select #dualPerfil, padrao ladder):
+   ladder (Ring->Tip / Tip->Sleeve): repouso 59-65 arma; A 66-127 -> Tip (CC20),
+   B 0-58 -> Ring (CC21). repouso0 (dois Tip->Sleeve, resistores diferentes):
+   repouso 0-5 arma; baixo 6-58 -> campo Ring, alto 66-127 -> campo Tip;
+   59-65 = histerese (mantem estado, nao arma nem solta).
+   So arma depois de ver o repouso do perfil, senao o repouso saturado dispararia
+   sem aperto. Borda momentary: entra=127, sai=0, via sendMidi. Sem debounce:
+   bounce que cruza a zona de repouso repete a borda (limite conhecido). */
 var dualFaixa={estado:null,armado:false,avisou:false,via:null,ativo:null};
 function dualModeOn(){var el=$("dualCC11Mode");return !!(el&&el.checked)}
 function dualModeStatus(){
   var el=$("dualCC11State");if(!el)return;
+  var perfilEl=$("dualPerfil"),repouso0=!!(perfilEl&&perfilEl.value==="repouso0");
   el.textContent=dualModeOn()
-    ?"ligado — CC11 reservado ao dual (Learn/2º pedal não consomem CC11); só arma após repouso 59–65"
+    ?"ligado ("+(repouso0?"perfil Repouso 0: repouso 0–5, baixo 6–58, alto 66–127":"perfil Ladder: repouso 59–65, A 66–127, B 0–58")+"; CC11 reservado ao dual, só arma após ver o repouso)"
     :"desligado — CC11 é expressão/Learn/2º pedal, sem cross-talk";
 }
 function applyDualMode(on,origem){
   var el=$("dualCC11Mode");if(el)el.checked=!!on;
   dualModeStatus();
   if(on){dualFaixa.armado=false;dualFaixa.avisou=false;
-    log("SYS","DUAL","Modo dual por faixas do CC11 LIGADO"+(origem?" ("+origem+")":"")+": A 66–127 → Tip, B 0–58 → Ring, zona morta 59–65; só arma após ver repouso ~63. CC11 reservado ao dual (Learn/2º pedal não consomem CC11)");}
+    var perfilEl=$("dualPerfil"),repouso0=!!(perfilEl&&perfilEl.value==="repouso0");
+    log("SYS","DUAL","Modo dual por faixas do CC11 LIGADO"+(origem?" ("+origem+")":"")+(repouso0?": perfil Repouso 0 — repouso 0–5 arma, baixo 6–58 → campo Ring, alto 66–127 → campo Tip, 59–65 histerese":": perfil Ladder — A 66–127 → Tip, B 0–58 → Ring, zona morta 59–65; só arma após ver repouso ~63")+". CC11 reservado ao dual (Learn/2º pedal não consomem CC11)");}
   else{dualReset("Modo dual CC11 desligado");
     log("SYS","DUAL","Modo dual por faixas do CC11 DESLIGADO"+(origem?" ("+origem+")":"")+": CC11 volta a ser expressão/Learn/2º pedal");}
 }
@@ -1661,22 +1671,25 @@ function dualReset(motivo){
   /* desconexao/troca de transporte: solta switch preso e desarma ate ver repouso de novo */
   if(dualFaixa.estado){var sai=dualFaixa.estado;dualFaixa.estado=null;dualEmit(sai,0,"reset")}
   dualFaixa.armado=false;dualFaixa.avisou=false;dualFaixa.via=null;
-  log("SYS","DUAL","Reset ("+motivo+"): desarmado até ver repouso 59–65 de novo");
+  var perfilEl=$("dualPerfil"),repouso0=!!(perfilEl&&perfilEl.value==="repouso0");
+  log("SYS","DUAL","Reset ("+motivo+"): desarmado até ver repouso "+(repouso0?"0–5":"59–65")+" de novo");
 }
 function dualCC11(v,ch,via){
   if(!dualModeOn())return; /* desligado por padrao: CC11 segue expressao/Learn/exp2 */
   if(!isFinite(+v)||+v<0||+v>127)return;
   v=clamp127(v,64);dualFaixa.via=via||dualFaixa.via;
-  var zona=v>=66?"A":(v<=58?"B":null);
+  var perfilEl=$("dualPerfil"),repouso0=!!(perfilEl&&perfilEl.value==="repouso0");
+  if(repouso0&&v>=59&&v<=65)return; /* histerese entre patamares: mantem estado */
+  var zona=v>=66?"A":(repouso0?(v>=6?"B":null):(v<=58?"B":null));
   if(zona===null){
-    if(!dualFaixa.armado)log("IN","DUAL","CC11="+v+" na zona morta 59–65: dual ARMADO (repouso visto)");
+    if(!dualFaixa.armado)log("IN","DUAL","CC11="+v+" no repouso "+(repouso0?"0–5":"59–65")+": dual ARMADO (repouso visto)");
     dualFaixa.armado=true;dualFaixa.avisou=false;
     if(dualFaixa.estado){var sai=dualFaixa.estado;dualFaixa.estado=null;dualEmit(sai,0,v)}
     return;
   }
   if(!dualFaixa.armado){
     if(!dualFaixa.avisou){dualFaixa.avisou=true;
-      log("IN","DUAL","CC11="+v+" fora da zona morta sem repouso ~63 visto: dual NÃO armado (resistor saturando? repouso fora de 59–65?)")}
+      log("IN","DUAL","CC11="+v+" fora do repouso sem repouso "+(repouso0?"0–5":"~63")+" visto: dual NÃO armado (resistor saturando? perfil errado p/ a topologia medida?)")}
     return;
   }
   if(dualFaixa.estado!==zona){
@@ -1691,6 +1704,12 @@ $("dualCC11Mode").addEventListener("change",function(){
   applyDualMode(this.checked,"persistido neste navegador");
   updatePreview();
 });
+$("dualPerfil").addEventListener("change",function(){
+  saveDualPerfil(this.value);
+  dualReset("perfil de faixas alterado p/ "+(this.value==="repouso0"?"Repouso 0":"Ladder"));
+  dualModeStatus();updatePreview();
+  log("SYS","DUAL","Perfil de faixas do dual → "+(this.value==="repouso0"?"Repouso 0 (repouso 0–5, baixo 6–58 → campo Ring, alto 66–127 → campo Tip)":"Ladder (repouso 59–65, A 66–127 → Tip, B 0–58 → Ring)")+"; desarmado até ver o repouso do perfil");
+});
 $("midiOutSelect").addEventListener("change",function(){
   var v=this.value;
   if(v==="")setManualOut(null);
@@ -1700,6 +1719,7 @@ $("midiOutSelect").addEventListener("change",function(){
 });
 window.addEventListener("storage",function(e){
   if(e.key===PREF_DUAL){var on=e.newValue==="1";if(on!==dualModeOn()){applyDualMode(on,"sincronizado de outra aba");updatePreview()}}
+  else if(e.key===PREF_DUAL_PERFIL){var perfil=e.newValue==="repouso0"?"repouso0":"ladder";var perfilEl=$("dualPerfil");if(perfilEl&&perfilEl.value!==perfil){perfilEl.value=perfil;dualReset("perfil sincronizado de outra aba");dualModeStatus();updatePreview()}}
   else if(e.key===PREF_OUT){manualOut=loadManualOut();if(midiAccess)refreshPorts();else syncOutSelect(lastOuts);updatePreview()}
 });
 
@@ -1953,7 +1973,7 @@ $("btnClearLog").addEventListener("click",function(){$("monitorLog").innerHTML="
 function configObj(){
   return {app:"Midi Lab",gerado:new Date().toISOString(),aparelhos:{chocolatePlus:"FW V142",tankPro:"FW V40"},
     paginas:state.pages,pedal:{cc:state.pedal.cc,calMin:state.pedal.min,calMax:state.pedal.max,curva:state.pedal.curve,invertido:state.pedal.invert},
-    dualFootswitch:{modoDualCC11:dualModeOn(),crossTalk:"desligado por padrao, escolha persistida neste navegador (localStorage); ligado, CC11 e reservado ao dual (Learn/2o pedal nao consomem CC11)",nota:"config-alvo do projeto — depende de confirmação elétrica (multímetro) e de firmware que leia Tip/Ring como contatos",faixasCC11:{fonte:"CC11 (expressão)",A:"66-127 → Tip",B:"0-58 → Ring",zonaMorta:"59-65 (repouso ~63 arma o dual)",borda:"entra 127, sai 0, emitido pela saída Web MIDI"},tip:{cc:+($("tipCC")?$("tipCC").value:20),ch:+($("tipCh")?$("tipCh").value:1)},ring:{cc:+($("ringCC")?$("ringCC").value:21),ch:+($("ringCh")?$("ringCh").value:1)}},
+    dualFootswitch:{modoDualCC11:dualModeOn(),perfilFaixas:($("dualPerfil")&&$("dualPerfil").value==="repouso0")?"repouso0":"ladder",crossTalk:"desligado por padrao, escolha persistida neste navegador (localStorage); ligado, CC11 e reservado ao dual (Learn/2o pedal nao consomem CC11)",nota:"config-alvo do projeto — depende de confirmação elétrica (multímetro) e de firmware que leia Tip/Ring como contatos",faixasCC11:{fonte:"CC11 (expressão)",ladder:{A:"66-127 → Tip",B:"0-58 → Ring",zonaMorta:"59-65 (repouso ~63 arma o dual)"},repouso0:{repouso:"0-5 (arma)",baixo:"6-58 → campo Ring",alto:"66-127 → campo Tip",histerese:"59-65 mantem estado"},borda:"momentary: entra 127, sai 0, emitido pela saída Web MIDI"},tip:{cc:+($("tipCC")?$("tipCC").value:20),ch:+($("tipCh")?$("tipCh").value:1)},ring:{cc:+($("ringCC")?$("ringCC").value:21),ch:+($("ringCh")?$("ringCh").value:1)}},
     segundoPedal:{fonte:"Chocolate V1 (expressão)",fonteCC:state.exp2.srcCC,destino:state.exp2.fn,destinoCC:state.exp2.destCC,canalDestino:state.exp2.destCh,calMin:state.exp2.min,calMax:state.exp2.max,curva:state.exp2.curve,invertido:state.exp2.invert},
     firmware150:{status:"proposta nossa — NÃO oficial, nada flasheado",aparelho:"Chocolate Plus (SÓ ele — não é V1, não é Tank Pro)",base:"Chocolate Plus FW V142",patches:["rotas USB↔BLE","press imediato (no apertar, não no soltar)","double-tap sem punir o toque curto","momentary/toggle/trigger por switch"]},
     chocolateV1:{status:"melhorias propostas — nada implementado/flasheado",referencias:["OpenChocolate (editor web aberto)","NEXFOOT (SysEx API, modos, merge)"],portaTRS:{modo:state.v1.mode,mapaSeparadoDosFootswitches:true,expressao:{cc:+($("v1ExpCC")?$("v1ExpCC").value:11),ch:+($("v1ExpCh")?$("v1ExpCh").value:1)},dualSPST:{tipCC:+($("v1TipCC")?$("v1TipCC").value:22),ringCC:+($("v1RingCC")?$("v1RingCC").value:23),ch:+($("v1DualCh")?$("v1DualCh").value:1)},midiTRS:{tipo:"saída, Type A",nota:"espelha o mapa geral do aparelho"}}},
@@ -2066,7 +2086,8 @@ function updateLat(){
 $("latDebounce").addEventListener("input",updateLat);
 
 /* ---------- init ---------- */
-manualOut=loadManualOut();syncOutSelect([]);outStateText(resolveMidiOut([],[],manualOut));var dualRestored=restoreDualMode();
+manualOut=loadManualOut();syncOutSelect([]);outStateText(resolveMidiOut([],[],manualOut));$("dualPerfil").value=loadDualPerfil();var dualRestored=restoreDualMode();
+try{var q=new URLSearchParams(location.search);if(q.get("dual")==="repouso0"){$("dualPerfil").value="repouso0";saveDualPerfil("repouso0");$("tipCC").value=clamp127(q.get("tip")||14,14);$("ringCC").value=clamp127(q.get("ring")||42,42);$("tipCh").value=1;$("ringCh").value=1;saveDualMode(true);applyDualMode(true,"preset URL Repouso 0 Tip CC"+$("tipCC").value+" Ring CC"+$("ringCC").value);dualRestored=true;}}catch(e){}
 renderSwitches();syncEditor();updatePedal(false);updateExp2(false);renderNexfoot();updateLat();applyKeepAwake();
 renderGestures();renderTankGestures();renderHidden();updateV1Exp(false);sceneStatus();tpSceneStatus();
 log("SYS","BOOT","Midi Lab pronto — simulação ativa. Conecte a Web MIDI para mensagens reais.");
@@ -2077,7 +2098,7 @@ log("SYS","TANK PRO","Mapa completo: 88 CCs ativos · A/B switch = CC 14 (PEDAL 
 log("SYS","RIG","Monte seu rig na seção 10: presets editáveis, salvar/carregar/exportar em .json.");
 log("SYS","DOWNLOADS","Pacotes 71 (só V1) e 150 (só Plus) na seção Downloads — flashados/testados em hardware em 2026-12-09; 150b/71b aguardam validação funcional.");
 log("SYS","TRANSPORTE","Prioridade USB > Bluetooth para o mesmo aparelho. Modo BLE (checkbox) soma o mesmo aparelho com dedupe por aparelho/mensagem; desmarcado, BLE desse aparelho é fallback — outro aparelho no USB não suprime o Bluetooth. Conexão Bluetooth independe do checkbox. Saída MIDI: seletor manual no topo (persiste; porta ausente = nenhuma) ou Automática por nome correspondente.");
-log("SYS","DUAL",dualRestored?"Modo dual por faixas do CC11 LIGADO (restaurado da sessão anterior — escolha persistida; seção Pedal TRS): CC11 reservado ao dual, só arma após repouso 59–65. Desmarque o toggle para voltar a expressão/Learn/2º pedal.":"Modo dual por faixas do CC11 desligado por padrão (seção Pedal TRS): CC11 é expressão/Learn/2º pedal até você ligar o toggle — a escolha persiste neste navegador.");
+log("SYS","DUAL",dualRestored?"Modo dual por faixas do CC11 LIGADO (restaurado da sessão anterior — escolha persistida; seção Pedal TRS; perfil "+($("dualPerfil").value==="repouso0"?"Repouso 0, repouso 0–5":"Ladder, repouso 59–65")+"): CC11 reservado ao dual, só arma após ver o repouso do perfil. Desmarque o toggle para voltar a expressão/Learn/2º pedal.":"Modo dual por faixas do CC11 desligado por padrão (seção Pedal TRS; perfil "+($("dualPerfil").value==="repouso0"?"Repouso 0":"Ladder")+"): CC11 é expressão/Learn/2º pedal até você ligar o toggle — a escolha persiste neste navegador.");
 log("SYS","NEXFOOT","Seção NF: plano de latência (PRESS, debounce por telemetria), clique+giro separados com passo/aceleração e Learn por gesto.");
 log("SIM","MAPA","Pág.1 = PC 0–3 · Pág.2 = CC 11/13/17/18 (lido do .fcp real)");
 log("SYS","PEDAL","Expressão: ADC10/PC2, 10 ms — comprovado no V142. TRS separado: aguardando multímetro.");
